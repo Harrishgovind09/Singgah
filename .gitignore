@@ -1,0 +1,17 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Local environment, credentials, and tooling
+.env*
+*.pem
+*.key
+*.log
+.vercel/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
