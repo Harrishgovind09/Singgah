@@ -1,5 +1,35 @@
 @import "tailwindcss";
 
-body {
-  font-family: Arial, Helvetica, sans-serif;
+@theme {
+  --color-navy: #10243c;
+  --color-red: #a52c40;
+  --color-red-dark: #84202f;
+  --color-gold: #ddb66c;
+  --color-green: #187d68;
+  --color-ivory: #f9f6ee;
+  --color-mist: #e8f2ef;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-head: var(--font-jakarta), system-ui, sans-serif;
+}
+
+@layer base {
+  body { background: var(--color-ivory); color: var(--color-navy); }
+  h1, h2, h3 { font-family: var(--font-head); letter-spacing: -0.01em; }
+  :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-navy/10 bg-white p-4 shadow-[0_6px_20px_-12px_rgba(16,36,60,0.35)]; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red px-4 py-2 text-sm font-semibold text-white hover:bg-red-dark disabled:opacity-40; }
+  .btn-2 { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-navy/20 bg-white px-4 py-2 text-sm font-semibold text-navy hover:bg-mist disabled:opacity-60; }
+  .btn-gold { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gold px-4 py-2 text-sm font-semibold text-navy hover:brightness-95; }
+  .field { @apply mt-1 w-full rounded-xl border border-navy/20 bg-white px-3 py-2.5 text-base font-normal text-navy; }
+  .tag { @apply inline-flex items-center gap-1 rounded-full bg-mist px-2.5 py-0.5 text-xs font-medium text-green; }
+  .tag-warn { @apply inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900; }
+  .muted { @apply text-navy/65; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
 }
