@@ -13,7 +13,7 @@
     "type-check": "next typegen && tsc --noEmit",
     "build": "next build",
     "start": "next start",
-    "test": "node --test lib/*.test.ts"
+    "test": "bun test"
   },
   "dependencies": {
     "leaflet": "1.9.4",

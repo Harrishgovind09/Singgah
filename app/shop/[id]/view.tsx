@@ -2,16 +2,17 @@
 import Link from "next/link";
 import { Shell } from "@/components/shell";
 import { paymentName } from "@/lib/booking";
-import { setBookingStatus, update, usePlaces, useStore } from "@/lib/store";
+import { setBookingStatus, update, usePlaces, usePlacesReady, useStore } from "@/lib/store";
 
 export default function ShopView({ id }: { id: string }) {
   const place = usePlaces().find((p) => p.id === id)!;
   const { bookings, listings, reports } = useStore();
   const reported = reports.includes(id);
+  const ready = usePlacesReady();
   if (!place)
     return (
-      <Shell title="Shop not found" role="visit" open>
-        <p className="card text-sm">This QR does not match a listed shop. Do not pay until you are sure.</p>
+      <Shell title={ready ? "Shop not found" : "Checking shop"} role="visit" open>
+        <p className="card text-sm">{ready ? "This QR does not match a listed shop. Do not pay until you are sure." : "Checking this shop…"}</p>
       </Shell>
     );
   const accepted = bookings.find((b) => b.placeId === id && b.status === "accepted");
