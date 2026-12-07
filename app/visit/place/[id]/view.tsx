@@ -10,7 +10,7 @@ import { GroupRequest, ReportProblem, ShopMarks } from "@/components/shop-bits";
 import { liveBooking } from "@/lib/booking";
 import { DEFAULT_SEATS, seatsLeft } from "@/lib/features";
 import { check } from "@/lib/planner";
-import { requestBooking, signIn, usePlaces, useStore } from "@/lib/store";
+import { requestBooking, signIn, usePlaces, usePlacesReady, useStore } from "@/lib/store";
 
 export default function PlaceView({ id }: { id: string }) {
   const places = usePlaces();
@@ -18,10 +18,15 @@ export default function PlaceView({ id }: { id: string }) {
   const [people, setPeople] = useState(1);
   const only = useMemo(() => places.filter((p) => p.id === id), [places, id]);
   const place = only[0];
+  const ready = usePlacesReady();
   if (!place)
     return (
-      <Shell title="Place not found" role="visit" open>
-        <p className="card text-sm">This place is not listed. <Link className="font-semibold text-red underline" href="/visit/map">Explore Kluang</Link></p>
+      <Shell title={ready ? "Place not found" : "Loading place"} role="visit" open>
+        {ready ? (
+          <p className="card text-sm">This place is not listed. <Link className="font-semibold text-red underline" href="/visit/map">Explore Kluang</Link></p>
+        ) : (
+          <p className="card text-sm" role="status">Looking up this place…</p>
+        )}
       </Shell>
     );
 

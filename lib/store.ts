@@ -1,10 +1,13 @@
 "use client";
-// Demo state kept in the browser. The backend replaces this with Supabase.
+// Demo state kept in the browser: bookings, reviews and owner actions.
+// Published places already come from Supabase (lib/supabase-places.ts); the
+// rest of the state will move over table by table.
 // Sign-in here is for the prototype only: it is not real security.
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { liveBooking, move, type Booking, type Status } from "./booking.ts";
 import { PLACES, type Place, type Search } from "./data.ts";
 import { DEFAULT_SEATS, seatsLeft, type Busy, type Review } from "./features.ts";
+import { fetchPlaces } from "./supabase-places.ts";
 
 export type { Booking, Review };
 
@@ -129,26 +132,74 @@ export const useReady = () => useSyncExternalStore(nothing, () => true, () => fa
 export const signIn = (role: Role, who: string) => update((s) => ({ auth: { ...s.auth, [role]: who } }));
 export const signOut = (role: Role) => update((s) => ({ auth: { ...s.auth, [role]: undefined } }));
 
-export function applyChanges(state: State): Place[] {
-  return [...PLACES, ...state.newShops].map((p) => {
-    const next = { ...p };
-    if (state.confirmed.includes(p.id)) Object.assign(next, { hoursConfirmed: true, checkedOn: "Today" });
-    if (state.verified.includes(p.id)) Object.assign(next, { verified: true, checkedOn: "Today" });
-    if (state.payees[p.id]) next.payeeName = state.payees[p.id];
-    if (state.stale.includes(p.id)) next.hoursConfirmed = false;
-    if (state.halal[p.id]) next.halalCert = state.halal[p.id];
-    if (state.vegetarian[p.id] !== undefined) next.vegetarian = state.vegetarian[p.id];
-    const start = state.starts[p.id];
-    if (start !== undefined && next.session)
-      next.session = { start, end: start + (next.session.end - next.session.start) };
-    return next;
-  });
+let remotePlaces: Place[] | null = null;
+let remotePlacesPromise: Promise<Place[]> | null = null;
+
+function loadRemotePlaces(): Promise<Place[]> {
+  if (remotePlaces) return Promise.resolve(remotePlaces);
+  if (!remotePlacesPromise) {
+    remotePlacesPromise = fetchPlaces().then((places) => {
+      remotePlaces = places;
+      return places;
+    });
+  }
+  return remotePlacesPromise;
+}
+
+export function applyChanges(state: State, base: Place[] = PLACES): Place[] {
+  const seen = new Set<string>();
+  return [...base, ...state.newShops]
+    .filter((p) => {
+      if (seen.has(p.id)) return false;
+      seen.add(p.id);
+      return true;
+    })
+    .map((p) => {
+      const next = { ...p };
+      if (state.confirmed.includes(p.id)) Object.assign(next, { hoursConfirmed: true, checkedOn: "Today" });
+      if (state.verified.includes(p.id)) Object.assign(next, { verified: true, checkedOn: "Today" });
+      if (state.payees[p.id]) next.payeeName = state.payees[p.id];
+      if (state.stale.includes(p.id)) next.hoursConfirmed = false;
+      if (state.halal[p.id]) next.halalCert = state.halal[p.id];
+      if (state.vegetarian[p.id] !== undefined) next.vegetarian = state.vegetarian[p.id];
+      const start = state.starts[p.id];
+      if (start !== undefined && next.session)
+        next.session = { start, end: start + (next.session.end - next.session.start) };
+      return next;
+    });
 }
 
 /** Everything, including new shops still waiting for the team. */
 export function useAllPlaces() {
   const state = useStore();
-  return useMemo(() => applyChanges(state), [state]);
+  const remote = useRemotePlaces();
+
+  return useMemo(
+    () => applyChanges(state, remote && remote.length > 0 ? remote : PLACES),
+    [state, remote],
+  );
+}
+
+function useRemotePlaces(): Place[] | null {
+  const [remote, setRemote] = useState<Place[] | null>(() => remotePlaces);
+
+  useEffect(() => {
+    if (remote) return;
+    let active = true;
+    loadRemotePlaces().then((places) => {
+      if (active) setRemote(places);
+    });
+    return () => {
+      active = false;
+    };
+  }, [remote]);
+
+  return remote;
+}
+
+/** False until the first Supabase attempt finishes, so deep links do not flash "not found". */
+export function usePlacesReady() {
+  return useRemotePlaces() !== null;
 }
 
 /** What visitors see: a newly registered shop appears only after the team approves it. */
